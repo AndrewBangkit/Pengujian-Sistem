@@ -1,0 +1,7 @@
+flask
+pymongo
+datetime
+gunicorn
+eventlet
+pyjwt
+bcrypt

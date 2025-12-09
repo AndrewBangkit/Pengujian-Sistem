@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Karyawan</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+<script>
+webix.ready(function () {
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+
+    const userData = {
+        _id: "{{ user._id }}",
+        name: "{{ user.name }}",
+        username: "{{ user.username }}",
+        password: "{{ user.password }}",
+        role: "{{ user.role }}"
+    };
+
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                css: "webix_dark",
+                data: [
+                    { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                    { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                    { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                    { id: "stock_masuk", value: "Stock Masuk", href: "/laporan/product" },
+                    { id: "stock_keluar", value: "Stock Keluar", href: "/laporan/keluar" },
+                    { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) window.location.href = item.href;
+                    },
+                },
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Edit Data Karyawan" },
+                            { view: "spacer" },
+                            { view: "label", label: `${userSession.username}` },
+                        ],
+                    },
+                    {
+                        view: "form",
+                        id: "editForm",
+                        width: 500,
+                        elementsConfig: { labelWidth: 150 },
+                        elements: [
+                            { view: "text", label: "Nama", name: "name", value: userData.name, required: true },
+                            { view: "text", label: "Username", name: "username", value: userData.username, required: true },
+                            { view: "text", type: "password", label: "Password", name: "password", value: userData.password, required: true },
+                            {
+                                view: "richselect",
+                                label: "Role",
+                                name: "role",
+                                value: userData.role,
+                                options: [
+                                    { id: "gudang", value: "Gudang" },
+                                    { id: "kasir", value: "Kasir" },
+                                ],
+                                required: true,
+                            },
+                            {
+                                margin: 10,
+                                cols: [
+                                    { 
+                                        view: "button", 
+                                        value: "Simpan Perubahan", 
+                                        css: "webix_primary", 
+                                        click:  function() {
+                                            const form = $$("editForm");
+                                            if (!form.validate()) {
+                                                webix.alert("Lengkapi semua field dengan benar!");
+                                                return;
+                                            }
+
+                                            webix.confirm("Apakah Anda yakin ingin mengubah data karyawan ini?").then(function(result){
+                                                if (result){
+                                                    const values = form.getValues();
+                                                    try {
+                                                        webix.ajax().headers({ "Content-Type": "application/json" })
+                                                        .put(`/karyawan/handle/${userData._id}`, JSON.stringify(values))
+                                                        .then(function(response){
+                                                            webix.message({ type: "success", text: "Karyawan berhasil di Edit!" });
+                                                            window.location.href = "/karyawan";
+                                                        })
+                                                        .catch(function(err){
+                                                            webix.alert("Karyawan gagal di edit.");
+                                                        });
+                                                    } catch (err) {
+                                                        webix.massage({type : "error", text : "Terjadi kesalahan saat memperbarui data."});
+                                                        console.error(err);
+                                                    }
+                                                }
+                                            });
+                                        }
+                                    },
+                                    { 
+                                        view: "button", 
+                                        value: "Kembali", 
+                                        css: "webix_secondary", 
+                                        click: () => window.location.href = "/karyawan"
+                                    }
+                                ]
+                            }
+                        ],
+                        rules: {
+                            name: webix.rules.isNotEmpty,
+                            username: webix.rules.isNotEmpty,
+                            password: webix.rules.isNotEmpty,
+                            role: webix.rules.isNotEmpty,
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+});
+</script>
+</body>
+</html>

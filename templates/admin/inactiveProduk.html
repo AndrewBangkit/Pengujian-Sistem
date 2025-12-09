@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+
+    function fetchProducts() {
+        webix.ajax().get('/produk/inactive/all')
+        .then(function (data) {
+            $$("productTable").clearAll();
+            $$("productTable").parse(data);
+        })
+        .catch(function (err) {
+            console.error(err);
+            webix.message({ type: "error", text: "Gagal mengambil data produk." });
+        });
+    }
+
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                data: [
+                    { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                    { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                    { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                    { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                    { id: "Stock Keluar", value: "Stock Keluar", href:"/laporan/keluar"},
+                    { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) {
+                            window.location.href = item.href;
+                        }
+                    },
+                },
+                css: "webix_dark",
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Daftar Produk Tidak Aktif" },
+                            { view: "spacer" },
+                            { view: "label", label: `Halo, ${userSession.username}` },
+                        ],
+                    },
+                    {
+                        rows: [     
+                            {
+                                view: "datatable",
+                                id: "productTable",
+                                select: "row",
+                                width:1300,
+                                
+                                columns: [
+                                    { id: "name", header: "Nama", fillspace: true,width: 500 },
+                                    { id: "sellPrice",header: "Harga",width: 120,},
+                                    { id: "purchacePrice",header: "Harga Beli",width: 120,},
+                                    { id: "category", header: "Kategori", width: 120 },
+                                    { id: "supplierName", header:"Supplier", width:150},
+                                    { id: "satuan", header: "Satuan", width: 150 },
+                                    { id: "status", header: "Status", width: 100},
+                                    {
+                                        id: "aksi",
+                                        header: "Aksi",
+                                        width: 250,
+                                        template: function (obj) {
+                                            return `
+                                                <a href='/product/handle/${obj._id}'>Edit</a> |
+                                            `;
+                                        },
+                                    },
+                                ],
+                                on: {
+                                    onAfterLoad: function () {
+                                        if (!this.count()) {
+                                            webix.message("Tidak ada produk dengan status inactive");
+                                        }
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    });
+    fetchProducts();
+    </script>
+</body>
+</html>

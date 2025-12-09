@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Stok Keluar</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+        webix.ready(function () {
+            const userSession = {
+                username: "{{ g.user.get('username') }}",
+                role: "{{ g.user.get('role') }}"
+            };
+
+            function fetchLaporanStok() {
+                webix.ajax().get('/gudang/keluar')
+                .then(function (data) {
+                    $$("laporanStokTable").clearAll();
+                    $$("laporanStokTable").parse(data);
+                })
+                .catch(function (err) {
+                    console.error(err);
+                    webix.message({ type: "error", text: "Gagal mengambil data stok keluar." });
+                });
+            }
+
+            webix.ui({
+                cols: [
+                    {
+                        view: "sidebar",
+                        id: "appSidebar",
+                        width: 220,
+                        css: "webix_dark",
+                        data: [
+                            { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                            { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                            { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                            { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                            { id: "Stock Keluar", value: "Stock Keluar", href:"/laporan/keluar"},
+                            { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                            { id: "logout", value: "Logout", href: "/logout" },
+                        ],
+                        on: {
+                            onItemClick: function (id) {
+                                const item = this.getItem(id);
+                                if (item && item.href) {
+                                    window.location.href = item.href;
+                                }
+                            },
+                        },
+                    },
+                    {
+                        rows: [
+                            {
+                                view: "toolbar",
+                                css: "webix_dark",
+                                elements: [
+                                    { view: "label", label: " Laporan Stok Keluar" },
+                                    { view: "spacer" },
+                                    { view: "label", label: `${userSession.username}` },
+                                ],
+                            },
+                            {
+                                view: "datatable",
+                                id: "laporanStokTable",
+                                columns: [
+                                    { id: "_id", header: "ID", fillspace: 1 },
+                                    { id: "nameProduct", header: "Nama Produk", fillspace: 1 },
+                                    { id: "reason", header:"Alasan", fillspace: 1},
+                                    { id : "name" , header: "Nama Pelapor", fillspace: 1 },
+                                    { id: "quantityChange", header: "Stok Keluar", fillspace: 1 },
+                                    { id: "date", header: "Tanggal", fillspace: 1 },
+                                ],
+                                select: "row",
+                                on: {
+                                    onAfterLoad: function () {
+                                        if (!this.count()) {
+                                            webix.message("Tidak ada data stok Keluar ditemukan.");
+                                        }
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                ],
+            });
+            fetchLaporanStok();
+        });
+
+    </script>
+</body>
+</html>

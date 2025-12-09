@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Halaman Karyawan</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+        webix.ready(function () {
+            const userSession = {
+                username: "{{ g.user.get('username') }}",
+                role: "{{ g.user.get('role') }}"
+            };
+            function fetchKaryawan() {
+                webix.ajax().get('/karyawan/data')
+                .then(function (data) {
+                    $$("karyawanTable").clearAll();
+                    $$("karyawanTable").parse(data);
+                })
+                .catch(function (err) {
+                    console.error(err);
+                    webix.message({ type: "error", text: "Gagal mengambil data karyawan." });
+                });
+            }
+            function nonaktifkanKaryawan(id) {
+                webix.confirm("Apakah anda yakin menonaktifkan karyawan ini")
+                .then(function(result){
+                    if (result){
+                        webix.ajax().headers({ "Content-Type": "application/json" })
+                        .patch(`/karyawan/hapus/${id}`, JSON.stringify({ status: "inactive" }))
+                        .then(function(response){
+                            webix.message({ type: "success", text: "Karyawan berhasil dinonaktifkan!" });
+                            window.location.href = "/karyawan";
+                        })
+                        .catch(function(err){
+                            webix.alert("Karyawan gagal dinonaktifkan.");
+                        });
+                    }
+                });
+            }
+            webix.ui({
+                cols: [
+                    {
+                        view: "sidebar",
+                        id: "appSidebar",
+                        width: 220,
+                        css: "webix_dark",
+                        data: [
+                            { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                            { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                            { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                            { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                            { id: "Stock Keluar", value: "Stock Keluar", href:"/laporan/keluar"},
+                            { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                            { id: "logout", value: "Logout", href: "/logout" },
+                        ],
+                        on: {
+                            onItemClick: function (id) {
+                                const item = this.getItem(id);
+                                if (item && item.href) {
+                                    window.location.href = item.href;
+                                }
+                            },
+                        },
+                    },
+
+                    {
+                        rows: [
+                            {
+                                view: "toolbar",
+                                css: "webix_dark",
+                                elements: [
+                                    { view: "label", label: "Manajemen Karyawan" },
+                                    { view: "spacer" },
+                                    { view: "label", label: `${userSession.username}` },
+                                ],
+                            },
+
+                            {
+                                rows: [
+                                    {
+                                        cols: [
+                                            {
+                                                view: "button",
+                                                value: "Tambah Karyawan",
+                                                css: "webix_primary",
+                                                width: 200,
+                                                click: function () {
+                                                    window.location.href = "/karyawan/tambah";
+                                                },
+                                            },
+                                        ],
+                                        padding: 10,
+                                    },
+                                    {
+                                        view: "datatable",
+                                        id: "karyawanTable",
+                                        select: "row",
+                                        width:1300,
+                                        columns: [
+                                            { id: "_id", header: "ID", fillspace:2 },
+                                            { id: "name", header: "Nama", fillspace: 2 },
+                                            { id: "username", header: "Username", fillspace: 1 },
+                                            { id: "role", header: "Role", fillspace: 1 },
+                                            {
+                                                id: "aksi",
+                                                header: "Aksi",
+                                                fillspace: 1,
+                                                template: function (obj) {
+                                                    return `
+                                                        <div style="display:flex; gap:10px;">
+                                                            <button class="webix_button webix_primary"
+                                                                onclick="window.location='/karyawan/handle/${obj._id}'">
+                                                                Edit
+                                                            </button>
+
+                                                            <button class="webix_button webix_secondary"
+                                                                onclick="nonaktifkanKaryawan('${obj._id}')">
+                                                                Nonaktifkan
+                                                            </button>
+                                                        </div>
+                                                    `;
+                                                },
+                                            },
+                                        ],
+                                        on: {
+                                            onAfterLoad: function () {
+                                                if (!this.count()) {
+                                                    webix.message("Tidak ada data karyawan");
+                                                }
+                                            },
+                                        },
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            });
+            fetchKaryawan();
+            window.nonaktifkanKaryawan = nonaktifkanKaryawan;
+        });
+
+    </script>
+</body>
+</html>

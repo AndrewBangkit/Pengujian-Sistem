@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Stok Depan</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+<script>
+webix.ready(function () {
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+    const product = {
+        _id: "{{ product._id }}",
+        name: "{{ product.name }}",
+        stock: "{{ stock.quantity }}",
+        stockID: "{{ stock._id }}"
+    };
+
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                css: "webix_dark",
+                data: [
+                    { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                    { id: "progress", value: "Progress", href: "/gudang" },
+                    { id: "produk_display", value: "Rak Depan", href: "/gudang/depan" },
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) window.location.href = item.href;
+                    },
+                },
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Laporan Stok Keluar" },
+                            { view: "spacer" },
+                            { view: "label", label: `${userSession.username}` },
+                        ],
+                    },
+                    { view: "text", type: "header", template: "Tambah Stok Depan" },
+                    { view: "text", template: `<b>ID:</b> ${product._id}` },
+                    { view: "text", template: `<b>Nama:</b> ${product.name}` },
+                    { view: "text", template: `<b>Stok :</b> ${product.stock}` },
+                    {
+                        view: "form",
+                        id: "uploadLaporan",
+                        width: 500,
+                        elementsConfig: { labelWidth: 150 },
+                        elements: [
+                            { view: "text", label: "Kuantitas", name: "quantityChange", type: "number", required: true },
+                            {
+                                margin: 10,
+                                cols: [
+                                    {
+                                        view: "button",
+                                        value: "Tambah Stok Depan",
+                                        css: "webix_primary",
+                                        click: function () {
+                                            const form = $$("uploadLaporan");
+                                            if (!form.validate()) {
+                                                webix.alert("Isi semua field dengan benar!");
+                                                return;
+                                            }
+
+                                            if(form.getValues().quantityChange <= 0 ||form.getValues().quantityChange >  product.stock ){
+                                                webix.alert("Kuantitas tidak valid");
+                                                return;
+                                            }
+
+                                            webix.confirm("Yakin ingin menambahkan laporan?").then(function(result){
+                                                if(result){
+                                                    try {
+                                                        const values = form.getValues();
+                                                        const data = {
+                                                            quantityChange: parseInt(values.quantityChange),
+                                                        };
+                                                        webix.ajax().headers({ "Content-Type": "application/json" })
+                                                        .put(`/gudang/tambah/${product._id}/${product.stockID}`, JSON.stringify(data))
+                                                        .then(function(response){
+                                                            webix.message({ type: "success", text: "Stok berhasil dibuat!" });
+                                                            webix.delay(function(){
+                                                                window.location.href = "/gudang/depan";
+                                                            }, 2000);
+                                                        })
+                                                        .catch(function(err){
+                                                            webix.alert("Stok gagal dibuat.");
+                                                        });
+                                                    } catch (err) {
+                                                        webix.alert("Gagal menghubungi server!");
+                                                    }
+                                                }
+                                            });  
+                                        },
+                                    },
+                                    {
+                                        view: "button",
+                                        value: "Kembali",
+                                        click: () => window.location.href = "/gudang/depan",
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    });
+});
+</script>
+</body>
+</html>

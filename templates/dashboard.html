@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+
+    const menuItems = [
+        { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+        ...(userSession.role === "admin"
+            ? [
+                { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                { id: "Stock Keluar", value: "Stock Keluar", href:"/laporan/keluar"},
+                { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"}
+              ]
+            : []),
+        ...(userSession.role === "gudang"
+            ? [
+                { id: "progress", value: "Progress", href: "/gudang" },
+                { id: "produk_display", value: "Rak Depan", href:"/gudang/depan"}
+              ]
+            : []),
+        { id: "logout", value: "Logout", href: "/logout" },
+    ];
+
+    function fetchProducts(query = "") {
+        const url = query
+            ? `/api/products/search?name=${encodeURIComponent(query)}`
+            : "/api/products";
+        webix.ajax().get(url)
+        .then(function (data) {
+            $$("productTable").clearAll();
+            $$("productTable").parse(data);
+        })
+        .catch(function (err) {
+            console.error(err);
+            webix.message({ type: "error", text: "Gagal mengambil data produk." });
+        });
+    }
+
+    function confirmDelete(id) {
+        webix.confirm("Apakah anda yakin menghapus barang ini?")
+        .then(function (result){
+            if(result){
+                webix.ajax().headers({ "Content-Type": "application/json" })
+                .patch(`/product/hapus/${id}`,JSON.stringify({ status: "inactive"}))
+                .then(function(response){
+                    webix.message({ type: "success", text: "Produk berhasil di hapus!" });
+                    window.location.href = "/dashboard";
+                })
+                .catch(function (err){
+                    console.error(err);
+                    webix.message({ type: "error", text: "Gagal menghapus produk." });
+                })
+            }
+        })
+    }
+
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                data: menuItems,
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) {
+                            window.location.href = item.href;
+                        }
+                    },
+                },
+                css: "webix_dark",
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Dashboard" },
+                            { view: "spacer" },
+                            { view: "label", label: `Halo, ${userSession.username}` },
+                        ],
+                    },
+                    {
+                        rows: [
+                            {
+                                cols: [
+                                    {
+                                        view: "text",
+                                        id: "searchInput",
+                                        placeholder: "Cari Nama Barang...",
+                                        width: 300,
+                                    },
+                                    {
+                                        view: "button",
+                                        value: "Cari",
+                                        css: "webix_primary",
+                                        width: 100,
+                                        click: function () {
+                                            const query = $$("searchInput").getValue().trim();
+                                            if (query) {
+                                                fetchProducts(query);
+                                                $$("resetButton").show();
+                                            }
+                                        },
+                                    },
+                                    {
+                                        view: "button",
+                                        id: "resetButton",
+                                        value: "Kembali",
+                                        hidden: true,
+                                        width: 100,
+                                        click: function () {
+                                            $$("searchInput").setValue("");
+                                            $$("resetButton").hide();
+                                            fetchProducts();
+                                        },
+                                    },
+                                ],
+                            },
+                            {
+                                view: "datatable",
+                                id: "productTable",
+                                select: "row",
+                                width:1300,
+                                
+                                columns: [
+                                    { id: "name", header: "Nama", fillspace: true,width: 500 },
+                                    {
+                                        id: "sellPrice",
+                                        header: "Harga",
+                                        width: 120,
+                                    },
+                                    {
+                                        id: "purchacePrice",
+                                        header: "Harga Beli",
+                                        width: 120,
+                                    },
+                                    { id: "category", header: "Kategori", width: 120 },
+                                    { id: "supplierName", header:"Supplier", width:150},
+                                    { id: "stockWarehouse", header: "Stok Gudang", width: 120 },
+                                    { id: "location", header: "Lokasi Gudang", width: 150 },
+                                    {
+                                        id: "aksi",
+                                        header: "Aksi",
+                                        width: 250,
+                                        template: function (obj) {
+                                            if (userSession.role === "admin") {
+                                                return `
+                                                <div style="display:flex; gap:10px;">
+                                                    <button class="webix_button webix_primary"
+                                                        onclick="window.location='/product/handle/${obj._id}'">
+                                                        Edit
+                                                    </button>
+
+                                                    <button class="webix_button webix_secondary"
+                                                        onclick="confirmDelete('${obj._id}')">
+                                                        Hapus
+                                                    </button>
+                                                </div>
+                                                `
+                                            } else if (userSession.role === "gudang") {
+                                                return `
+                                                    <div style="display:flex; gap:10px;">
+                                                        <button class="webix_button webix_primary"
+                                                            onclick="window.location='/gudang/detail/${obj._id}'">
+                                                            Detail
+                                                        </button>
+
+                                                        <button class="webix_button webix_secondary"
+                                                            onclick="window.location='/gudang/stock/${obj._id}'">
+                                                            Penambahan Stok
+                                                        </button>
+                                                    </div>
+                                                `;
+                                            } else {
+                                                return "-";
+                                            }
+                                        },
+                                    },
+                                ],
+                                on: {
+                                    onAfterLoad: function () {
+                                        if (!this.count()) {
+                                            webix.message("Produk tidak ditemukan");
+                                        }
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    });
+    fetchProducts();
+    </script>
+</body>
+</html>

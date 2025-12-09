@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Tambah Produk</title>
+        <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+        <script src="https://cdn.webix.com/edge/webix.js"></script>
+    </head>
+<body>
+    <script>
+        webix.ready(function () {
+            const userSession = {
+                username: "{{ g.user.get('username') }}",
+                role: "{{ g.user.get('role') }}"
+            };
+            const sidebar = {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                css: "webix_dark",
+                data: [
+                    { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                    { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                    { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                    { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                    { id: "Stock Keluar", value: "Stock Keluar", href: "/laporan/keluar" },
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) window.location.href = item.href;
+                    },
+                },
+            };
+
+            webix.ui({
+                cols: [
+                    {
+                        view: "sidebar",
+                        id: "appSidebar",
+                        width: 220,
+                        css: "webix_dark",
+                        data: [
+                            { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                            { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                            { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                            { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                            { id: "Stock Keluar", value: "Stock Keluar", href:"/laporan/keluar"},
+                            { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                            { id: "logout", value: "Logout", href: "/logout" },
+                        ],
+                        on: {
+                            onItemClick: function (id) {
+                                const item = this.getItem(id);
+                                if (item && item.href) window.location.href = item.href;
+                            },
+                        },
+                    },
+                    {
+                        rows: [
+                            {
+                                view: "toolbar",
+                                css: "webix_dark",
+                                elements: [
+                                    { view: "label", label: "Tambah Produk Baru" },
+                                    { view: "spacer" },
+                                    { view: "label", label: `${userSession.username}` },
+                                ],
+                            },
+                            { view: "form",
+                            id: "createForm",
+                            width: 500,
+                            elementsConfig: { labelWidth: 150 },
+                            elements: [
+                                { view: "template", type: "header", template: "Tambah Produk" },
+
+                                { view: "text", label: "Nama Produk", name: "name", required: true },
+                                {
+                                    view: "combo",
+                                    label: "Kategori",
+                                    name: "category",
+                                    options: [
+                                        { id: "Makanan", value: "Makanan" },
+                                        { id: "Minuman", value: "Minuman" }
+                                    ],
+                                    required: true
+                                },
+                                {
+                                    view: "combo",
+                                    label: "Satuan",
+                                    name: "satuan",
+                                    options: [
+                                        { id: "pcs", value: "pcs" },
+                                        { id: "pack", value: "pack" }
+                                    ],
+                                    required: true
+                                },
+                                { view: "text", label: "Harga Beli", name: "purchacePrice", type: "number", required: true },
+                                { view: "text", label: "Harga Jual", name: "sellPrice", type: "number", required: true },
+                                { view: "text", label: "Nama Supplier", name:"supplierName", type:"text", required:true},
+                                {
+                                    margin: 10,
+                                    cols: [
+                                        {
+                                            view: "button",
+                                            value: "Tambah Produk",
+                                            css: "webix_primary",
+                                            click: function () {
+                                                const form = $$("createForm");
+                                                if (!form.validate()) {
+                                                    webix.alert("Isi semua field dengan benar!");
+                                                    return;
+                                                }
+
+                                                webix.confirm("Apakah Anda yakin ingin menambah produk ini?").then(function(result){
+                                                    if (result){
+                                                        const values = form.getValues();
+                                                        const data = {
+                                                            name: values.name,
+                                                            category: values.category,
+                                                            satuan: values.satuan,
+                                                            purchacePrice: parseInt(values.purchacePrice),
+                                                            sellPrice: parseInt(values.sellPrice),
+                                                            supplierName: values.supplierName
+                                                        };
+                                                        try {
+                                                            webix.ajax().headers({ "Content-Type": "application/json" })
+                                                            .post('/api/products', JSON.stringify(data))
+                                                            .then(function(response){
+                                                                webix.message({ type: "success", text: "Produk berhasil dibuat" });
+                                                                form.clear();
+                                                            })
+                                                            .catch(function(err){
+                                                                webix.alert("Produk gagal dibuat.");
+                                                            });
+                                                        } catch (error) {
+                                                            webix.alert("Terjadi kesalahan koneksi ke server.");
+                                                            console.error("Error:", error);
+                                                        }
+                                                    }
+                                                })
+                                            }
+                                        },
+                                    ]
+                                }
+                            ],
+                            rules: {
+                                name: webix.rules.isNotEmpty,
+                                category: webix.rules.isNotEmpty,
+                                satuan: webix.rules.isNotEmpty,
+                                supplierName: webix.rules.isNotEmpty,
+                                purchacePrice: value => value > 0,
+                                sellPrice: value => value > 0
+                            } }
+                        ]
+                    }
+                ]
+            });
+        });
+        </script>
+    </body>
+</html>

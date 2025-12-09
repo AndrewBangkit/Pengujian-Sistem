@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+
+    const idProduct = "{{ id }}"
+
+    function fetchProducts() {
+        webix.ajax().get(`/gudang/halamanDetail/${idProduct}`)
+        .then(function (data){
+            $$("productTable").clearAll();
+            $$("productTable").parse(data);
+        })
+        .catch(function (err){
+            console.error(err)
+            webix.message({ type: "error", text: "Gagal mengambil data produk" });
+        })
+    }
+
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                data: [
+                    { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                    { id: "progress", value: "Progress", href: "/gudang" },
+                    { id: "produk_display", value: "Rak Depan", href:"/gudang/depan"},
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) {
+                            window.location.href = item.href;
+                        }
+                    },
+                },
+                css: "webix_dark",
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Dashboard" },
+                            { view: "spacer" },
+                            { view: "label", label: `Halo, ${userSession.username}` },
+                        ],
+                    },
+                    {
+                        rows: [                           
+                            {
+                                view: "datatable",
+                                id: "productTable",
+                                select: "row",
+                                width:1300,
+                                columns: [
+                                    { id: "product_id", header: "ID produk",fillspace : 1 },
+                                    { id: "nameProduct", header: "Nama", fillspace : 1 },
+                                    { id: "quantity", header: "Kuantitas", fillspace : 1 },
+                                    { id: "exp", header: "Tanggal Exp", fillspace : 1 },
+                                    { id: "countdown", header: "Hitungan Hari", fillspace : 1 },
+                                    {
+                                        id: "aksi",
+                                        header: "Aksi",
+                                        fillspace : 2 ,
+                                        template: function (obj) {
+                                            if (obj.countdown > 0){
+                                                return `
+                                                <div style="display:flex; gap:10px;">
+                                                    <button class="webix_button webix_primary"
+                                                        onclick="window.location='/gudang/tambah/${obj.product_id}/${obj._id}'">
+                                                        Tambah Stok depan
+                                                    </button>
+    
+                                                    <button class="webix_button webix_secondary"
+                                                        onclick="window.location='/gudang/kurang/${obj.product_id}/${obj._id}'">
+                                                        Pengurangan Stok
+                                                    </button>
+                                                </div>
+                                                `
+                                            }else{
+                                                return `
+                                                    <button class="webix_button webix_secondary"
+                                                        onclick="window.location='/gudang/kurang/${obj.product_id}/${obj._id}'">
+                                                        Pengurangan Stok
+                                                    </button>
+                                                `
+                                            }
+                                        },
+                                    },
+                                ],
+                                on: {
+                                    onAfterLoad: function () {
+                                        if (!this.count()) {
+                                            webix.message("Belum ada Stok");
+                                        }
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    });
+    fetchProducts();
+    </script>
+</body>
+</html>

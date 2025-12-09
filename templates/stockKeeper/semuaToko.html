@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+
+    function fetchStore() {
+        webix.ajax().get('/toko/data/all')
+        .then(function (data) {
+            $$("tokoTable").clearAll();
+            $$("tokoTable").parse(data);
+        })
+        .catch(function (err) {
+            console.error(err);
+            webix.message({ type: "error", text: "Gagal mengambil data produk." });
+        });
+    }
+
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                data: [
+                    { id: "Daftar Toko", value: "Daftar Toko", href: "/toko/all" },
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) {
+                            window.location.href = item.href;
+                        }
+                    },
+                },
+                css: "webix_dark",
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Daftar Semua Toko" },
+                            { view: "spacer" },
+                            { view: "label", label: `Halo, ${userSession.username}` },
+                        ],
+                    },
+                    {
+                        rows: [
+                            {
+                                cols: [
+                                    {
+                                        view: "button",
+                                        id: "resetButton",
+                                        value: "Kembali",
+                                        hidden: true,
+                                        width: 100,
+                                        click: function () {
+                                            $$("searchInput").setValue("");
+                                            $$("resetButton").hide();
+                                            fetchProducts();
+                                        },
+                                    },
+                                ],
+                            },
+                            {
+                                view: "datatable",
+                                id: "tokoTable",
+                                select: "row",
+                                width:1300,
+                                
+                                columns: [
+                                    { id: "_id" ,header: "ID Toko" , fillspace: 3},
+                                    { id: "name", header: "Nama", fillspace:2 },
+                                    { id: "created", header: "Tanggal terbentuk", fillspace:3 },
+                                    { id: "location", header: "Lokasi Gudang", fillspace:4 },
+                                    {
+                                        id: "aksi",
+                                        header: "Aksi",
+                                        width: 250,
+                                        template: function (obj) {
+                                            return `
+                                                <div style="display:flex; gap:10px;">
+                                                    <button class="webix_button webix_primary"
+                                                        onclick="window.location='/toko/products/${obj._id}'">
+                                                        Produk
+                                                    </button>
+
+                                                    <button class="webix_button webix_secondary"
+                                                        onclick="window.location='/halaman/laporan/${obj._id}'">
+                                                        Laporan Masuk
+                                                    </button>
+                                                </div>
+                                            `;
+                                        },
+                                    },
+                                ],
+                                on: {
+                                    onAfterLoad: function () {
+                                        if (!this.count()) {
+                                            webix.message("Produk tidak ditemukan");
+                                        }
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    });
+    fetchStore();
+    </script>
+</body>
+</html>

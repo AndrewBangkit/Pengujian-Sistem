@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Stok Masuk</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+        function fetchLaporan(tahun,bulan) {
+            const url = tahun && bulan ?
+            `/laporan/search?tahun=${encodeURIComponent(tahun)}&bulan=${encodeURIComponent(bulan)}` :
+            `/laporan`
+            webix.ajax().get(url)
+            .then(function (data) {
+                $$("laporanTable").clearAll();
+                $$("laporanTable").parse(data);
+            })
+            .catch(function (err) {
+                console.error(err);
+                webix.message({ type: "error", text: "Gagal mengambil data laporan." });
+            });
+        }
+        webix.ready(function () {
+            const userSession = {
+                username: "{{ g.user.get('username') }}",
+                role: "{{ g.user.get('role') }}"
+            };
+            webix.ui({
+                cols: [
+                    {
+                        view: "sidebar",
+                        id: "appSidebar",
+                        width: 220,
+                        css: "webix_dark",
+                        data: [
+                            { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                            { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                            { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                            { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                            { id: "Stock Keluar", value: "Stock Keluar", href:"/laporan/keluar"},
+                            { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                            { id: "logout", value: "Logout", href: "/logout" },
+                        ],
+                        on: {
+                            onItemClick: function (id) {
+                                const item = this.getItem(id);
+                                if (item && item.href) {
+                                    window.location.href = item.href;
+                                }
+                            },
+                        },
+                    },
+
+                    {
+                        rows: [
+                            {
+                                view: "toolbar",
+                                css: "webix_dark",
+                                elements: [
+                                    { view: "label", label: "Laporan Produk" },
+                                    { view: "spacer" },
+                                    { view: "label", label: `${userSession.username}` },
+                                ],
+                            },
+                            {
+                                cols: [
+                                    {
+                                        view: "text",
+                                        id: "tahun",
+                                        label: "tahun",
+                                        fillspace: 2,
+                                    },
+                                    {
+                                        view: "select",
+                                        id: "bulan",
+                                        label:"bulan",
+                                        fillspace: 2,
+                                        options: [
+                                            { id:'',value:''},
+                                            { id:"01", value:"01" },
+                                            { id:"02", value:"02" },
+                                            { id:"03", value:"03" },
+                                            { id:"04", value:"04" },
+                                            { id:"05", value:"05" },
+                                            { id:"06", value:"06" },
+                                            { id:"07", value:"07" },
+                                            { id:"08", value:"08" },
+                                            { id:"09", value:"09" },
+                                            { id:"10", value:"10" },
+                                            { id:"11", value:"11" },
+                                            { id:"12", value:"12" },
+                                        ]
+                                    },
+                                    {
+                                        view: "button",
+                                        value: "Cari",
+                                        css: "webix_primary",
+                                        width: 100,
+                                        click: function () {
+                                            const tahun = $$("tahun").getValue().trim();
+                                            const bulan = $$("bulan").getValue().trim()
+                                            if (bulan && tahun) {
+                                                fetchLaporan(tahun,bulan);
+                                                $$("resetButton").show();
+                                            }else{
+                                                webix.message('Input belum di isi semua')
+                                            }
+                                        },
+                                    },
+                                    {
+                                        view: "button",
+                                        id: "resetButton",
+                                        value: "Kembali",
+                                        hidden: true,
+                                        width: 100,
+                                        click: function () {
+                                            $$("tahun").setValue("");
+                                            $$("bulan").setValue("");
+                                            $$("resetButton").hide();
+                                            fetchLaporan();
+                                        },
+                                    },
+                                ],
+                            },
+                            {
+                                rows : [
+                                    {
+                                        view: "datatable",
+                                        id: "laporanTable",
+                                        columns: [
+                                            { id: "_id", header: "ID", fillspace: 2 },
+                                            { id: "nameProduct", header: "Nama Produk", fillspace: 1 },
+                                            { id: "name", header: "Nama Pelapor", fillspace: 1 },
+                                            { id: "quantityChange", header: "Penambahan Stok", fillspace: 1 },
+                                            { id: "date", header: "Tanggal Masuk", fillspace: 1 },
+                                        ],
+                                        select: "row",
+                                        on: {
+                                            onAfterLoad: function () {
+                                                if (!this.count()) {
+                                                    webix.message("Tidak ada data laporan ditemukan.");
+                                                }
+                                            },
+                                        },
+                                    }
+                                ]
+                            },
+                            
+                        ],
+                    },
+                ],
+            });
+            fetchLaporan();
+        });
+
+    </script>
+</body>
+</html>

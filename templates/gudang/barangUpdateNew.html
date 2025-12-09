@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+        webix.ready(function () {
+            const userSession = {
+                username: "{{ g.user.get('username') }}",
+                role: "{{ g.user.get('role') }}"
+            };
+
+            function fetchProducts(){
+                webix.ajax().get('/gudang/products')
+                .then(function (data){
+                    $$("productTable").clearAll();
+                    $$("productTable").parse(data);
+                })
+                .catch(function (err){
+                    console.error(err);
+                    webix.message({ type: "error", text: "Gagal mengambil data produk." });
+                })
+            }
+
+            webix.ui({
+                cols: [
+                    {
+                        view: "sidebar",
+                        id: "appSidebar",
+                        width: 220,
+                        css: "webix_dark",
+                        data: [
+                            { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                            { id: "progress", value: "Progress", href: "/gudang" },
+                            { id: "produk_display", value: "Rak Depan", href:"/gudang/depan"},
+                            { id: "logout", value: "Logout", href: "/logout" },
+                        ],
+                        on: {
+                            onItemClick: function (id) {
+                                const item = this.getItem(id);
+                                if (item && item.href) window.location.href = item.href;
+                            },
+                        },
+                    },
+                    {
+                        rows: [
+                            {
+                                view: "toolbar",
+                                css: "webix_dark",
+                                elements: [
+                                    { view: "label", label: "Daftar Penyelesaian Produk" },
+                                    { view: "spacer" },
+                                    { view: "label", label: `${userSession.username}` },
+                                ],
+                            },
+                            {
+                                view: "datatable",
+                                id: "productTable",
+                                columns: [
+                                    { id: "_id", header: "ID", fillspace: 2 },
+                                    { id: "name", header: "Nama Produk", fillspace: 2 },
+                                    { id: "purchacePrice", header: "Harga Beli", fillspace: 2 },
+                                    { id: "sellPrice", header: "Harga Jual", fillspace: 2 },
+                                    { id: "status", header: "Status", fillspace: 1 },
+                                    {
+                                        id: "action",
+                                        header: "Aksi",
+                                        fillspace: 1.2,
+                                        template: function (obj) {
+                                            return `
+                                            <button class="webix_button webix_primary"
+                                                onclick="window.location='/gudang/products/${obj._id}'">
+                                                Perbarui
+                                            </button>
+                                            `;
+                                        },
+                                    },
+                                ],
+                                on: {
+                                    onAfterLoad: function () {
+                                        if (!this.count()) {
+                                            webix.message({
+                                                type: "info",
+                                                text: "Tidak ada produk dalam status progress.",
+                                            });
+                                        }
+                                    },
+                                },
+                            },
+                        ],
+                    },
+                ],
+            });
+            fetchProducts();
+        });
+
+    </script>
+</body>
+</html>

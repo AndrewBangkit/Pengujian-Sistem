@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perubahan Produk Baru</title>
+  <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+  <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+<script>
+webix.ready(function () {
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+
+    const product = {
+        _id: "{{ product._id }}",
+        name: "{{ product['name'] }}",
+        purchacePrice: "{{ product['purchacePrice'] }}",
+        sellPrice: "{{ product['sellPrice'] }}"
+    };
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                css: "webix_dark",
+                data: [
+                    { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                    { id: "progress", value: "Progress", href: "/gudang" },
+                    { id: "produk_display", value: "Rak Depan", href: "/gudang/depan" },
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) window.location.href = item.href;
+                    },
+                },
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Perubahan Produk Baru" },
+                            { view: "spacer" },
+                            { view: "label", label: `${userSession.username}` },
+                        ],
+                    },
+                    { 
+                        view: "form",
+                        id: "updateForm",
+                        width: 500,
+                        elementsConfig: { labelWidth: 160 },
+                        elements: [
+                            { view: "template", type: "header", template: "🧾 Perubahan Produk Baru" },
+
+                            { view: "template", template: `<b>Nama Produk:</b> ${product.name}`, borderless: true },
+                            { view: "template", template: `<b>Harga Beli:</b> ${product.purchacePrice}`, borderless: true },
+                            { view: "template", template: `<b>Harga Jual:</b> ${product.sellPrice}`, borderless: true },
+
+                            { view: "text", label: "Stok Awal", name: "stockAwal", type: "number", required: true },
+                            {
+                                view: "datepicker",
+                                label: "Tanggal Expired",
+                                name: "exp",
+                                stringResult: true,
+                                format: "%Y-%m-%d",
+                                required: true
+                            },
+                            { view: "text", label: "Lokasi Rak Depan", name: "locationDisplay", required: true },
+                            { view: "text", label: "Lokasi Gudang", name: "locationGudang", required: true },
+
+                            {
+                                margin: 10,
+                                cols: [
+                                    {
+                                        view: "button",
+                                        value: "Luncurkan Produk",
+                                        css: "webix_primary",
+                                        click: function () {
+                                            const form = $$("updateForm");
+                                            if (!form.validate()) {
+                                                webix.alert("Isi semua field dengan benar!");
+                                                return;
+                                            }
+                                            
+                                            webix.confirm("Apakah Anda yakin ingin meluncurkan produk ini?").then(function(result){
+                                                if (result){
+                                                    const values = form.getValues();
+                                                
+                                                    const data = {
+                                                        stockAwal: parseInt(values.stockAwal),
+                                                        exp: values.exp,
+                                                        locationDisplay: values.locationDisplay,
+                                                        locationGudang: values.locationGudang
+                                                    };
+
+                                                    const expDate = new Date(data.exp);
+                                                    const today = new Date();
+                                                    today.setHours(0,0,0,0)
+
+                                                    if (expDate < today){
+                                                        webix.alert("Tanggal kaduluarsa tidak boleh sebelum hari ini")
+                                                        return
+                                                    }
+
+                                                    try {
+                                                        webix.ajax().headers({ "Content-Type": "application/json" })
+                                                        .put(`/gudang/products/${product._id}`, JSON.stringify(data))
+                                                        .then(function(response){
+                                                            webix.message({ type: "success", text: "Produk berhasil diperbaharui!" });
+                                                            form.clear();
+                                                        })
+                                                        .catch(function(err){
+                                                            webix.alert("Produk gagal diperbaharui.");
+                                                        });
+                                                    } catch (err) {
+                                                        webix.alert("Terjadi kesalahan koneksi ke server.");
+                                                    }
+                                                }
+                                            });
+                                        }
+                                    },
+                                    {
+                                        view: "button",
+                                        value: "Kembali",
+                                        click: () => window.location.href = "/gudang"
+                                    }
+                                ]
+                            }
+                        ],
+                        rules: {
+                            stockAwal: value => value > 0,
+                            exp: webix.rules.isNotEmpty,
+                            locationDisplay: webix.rules.isNotEmpty,
+                            locationGudang: webix.rules.isNotEmpty
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+});
+</script>
+</body>
+</html>

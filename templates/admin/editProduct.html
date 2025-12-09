@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Produk</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+<script>
+webix.ready(function () {
+    const userSession = {
+        username: "{{ g.user.get('username') }}",
+        role: "{{ g.user.get('role') }}"
+    };
+    const product = {
+        _id: "{{ product._id }}",
+        name: "{{ product.name }}",
+        category: "{{ product.category }}",
+        purchacePrice: "{{ product.purchacePrice }}",
+        sellPrice: "{{ product.sellPrice }}",
+        supplierName: "{{ product.supplierName }}",
+        status : "{{ product.status }}",
+        satuan : "{{ product.satuan }}"
+    };
+
+    webix.ui({
+        cols: [
+            {
+                view: "sidebar",
+                id: "appSidebar",
+                width: 220,
+                css: "webix_dark",
+                data: [
+                    { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                    { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                    { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                    { id: "stock_masuk", value: "Stock Masuk", href: "/laporan/product" },
+                    { id: "stock_keluar", value: "Stock Keluar", href: "/laporan/keluar" },
+                    { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                    { id: "logout", value: "Logout", href: "/logout" },
+                ],
+                on: {
+                    onItemClick: function (id) {
+                        const item = this.getItem(id);
+                        if (item && item.href) window.location.href = item.href;
+                    },
+                },
+            },
+            {
+                rows: [
+                    {
+                        view: "toolbar",
+                        css: "webix_dark",
+                        elements: [
+                            { view: "label", label: "Edit Produk" },
+                            { view: "spacer" },
+                            { view: "label", label: `${userSession.username}` },
+                        ],
+                    },
+                    {
+                        view: "form",
+                        id: "editForm",
+                        width: 500,
+                        elementsConfig: { labelWidth: 150 },
+                        elements: [
+                            { view: "text", label: "Nama Produk", name: "name", value: product.name, required: true },
+                            {
+                                view: "combo",
+                                label: "Kategori",
+                                name: "category",
+                                value: product.category,
+                                options: [
+                                    { id: "Makanan", value: "Makanan" },
+                                    { id: "Minuman", value: "Minuman" }
+                                ],
+                                required: true
+                            },
+                            {
+                                view: "combo",
+                                label: "Satuan",
+                                name: "satuan",
+                                value: product.satuan,
+                                options: [
+                                    { id: "pcs", value: "pcs" },
+                                    { id: "pack", value: "pack" }
+                                ],
+                                required: true
+                            },
+                            { view: "text", label: "Harga Beli", name: "purchacePrice", type: "number", value: product.purchacePrice, required: true },
+                            { view: "text", label: "Harga Jual", name: "sellPrice", type: "number", value: product.sellPrice, required: true },
+                            { view: "text", label:"Nama Supplier", name:"supplierName", type:"text", value: product.supplierName, required:true},
+                            {
+                                view: "combo",
+                                label: "Status",
+                                name: "status",
+                                value: product.status,
+                                options: [
+                                    { id: "active", value: "active" },
+                                    { id: "inactive", value: "Inactive" }
+                                ],
+                                required: true
+                            },
+                            {
+                                margin: 10,
+                                cols: [
+                                    { 
+                                        view: "button", 
+                                        value: "Ubah", 
+                                        css: "webix_primary", 
+                                        click: function() {
+                                            const form = $$("editForm");
+
+                                            if (!$$("editForm").validate()) {
+                                                webix.alert("Harap isi semua field dengan benar.");
+                                                return;
+                                            }
+
+                                            webix.confirm("Apakah Anda yakin ingin mengubah produk ini?").then(function(result){
+                                                if (result){
+                                                    const values = form.getValues()
+                                                    const data = {
+                                                        name: values.name,
+                                                        category: values.category,
+                                                        satuan: values.satuan,
+                                                        purchacePrice: parseInt(values.purchacePrice),
+                                                        sellPrice: parseInt(values.sellPrice),
+                                                        supplierName: values.supplierName,
+                                                        status : values.status
+                                                    };
+                                                    try {
+                                                        webix.ajax().headers({ "Content-Type": "application/json" })
+                                                        .put(`/product/handle/${product._id}`, JSON.stringify(data))
+                                                        .then(function(response){
+                                                            webix.message({ type: "success", text: "Produk berhasil di Edit!" });
+                                                            window.location.href = "/dashboard";
+                                                        })
+                                                        .catch(function(err){
+                                                            webix.alert("Produk gagal di edit.");
+                                                        });
+                                                    } catch (error) {
+                                                        webix.alert("Terjadi kesalahan saat mengirim data.");
+                                                        console.error(error);
+                                                    }
+                                                }
+                                            });
+                                        }
+                                    },
+                                    { 
+                                        view: "button", 
+                                        value: "Kembali", 
+                                        click: () => window.location.href = "/dashboard" 
+                                    }
+                                ]
+                            }
+                        ],
+                        rules: {
+                            name: webix.rules.isNotEmpty,
+                            category: webix.rules.isNotEmpty,
+                            purchacePrice: value => value > 0,
+                            sellPrice: value => value > 0
+                        }
+                    }
+                ]
+            }
+        ]
+    });
+});
+</script>
+</body>
+</html>

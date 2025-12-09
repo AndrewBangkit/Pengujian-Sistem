@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Karyawan</title>
+    <link rel="stylesheet" href="https://cdn.webix.com/edge/webix.css" />
+    <script src="https://cdn.webix.com/edge/webix.js"></script>
+</head>
+<body>
+    <script>
+        webix.ready(function () {
+            const userSession = {
+                username: "{{ g.user.get('username') }}",
+                role: "{{ g.user.get('role') }}"
+            };
+
+            webix.ui({
+                cols: [
+                    {
+                        view: "sidebar",
+                        id: "appSidebar",
+                        width: 220,
+                        css: "webix_dark",
+                        data: [
+                            { id: "dashboard", value: "Dashboard", href: "/dashboard" },
+                            { id: "karyawan", value: "Karyawan", href: "/karyawan" },
+                            { id: "tambah_product", value: "Tambah Product", href: "/tambah"},
+                            { id: "Stock Masuk", value: "Stock Masuk", href: "/laporan/product" },
+                            { id: "Stock Keluar", value: "Stock Keluar", href: "/laporan/keluar" },
+                            { id: "Produk tidak aktif", value: "Produk tidak aktif", href:"/produk/inactive"},
+                            { id: "logout", value: "Logout", href: "/logout" },
+                        ],
+                        on: {
+                            onItemClick: function (id) {
+                                const item = this.getItem(id);
+                                if (item && item.href) window.location.href = item.href;
+                            },
+                        },
+                    },
+                    {
+                        rows: [
+                            {
+                                view: "toolbar",
+                                css: "webix_dark",
+                                elements: [
+                                    { view: "label", label: "Tambah Karyawan" },
+                                    { view: "spacer" },
+                                    { view: "label", label: `${userSession.username}` },
+                                ],
+                            },
+                            {
+                                 view: "form",
+                                id: "tambahKaryawanForm",
+                                width: 500,
+                                elementsConfig: { labelWidth: 120 },
+                                elements: [
+                                    { view: "text", label: "Nama", name: "name", required: true },
+                                    { view: "text", label: "Username", name: "username", required: true },
+                                    { view: "text", type: "password", label: "Password", name: "password", required: true },
+                                    {
+                                        view: "combo",
+                                        label: "Role",
+                                        name: "role",
+                                        required: true,
+                                        options: [
+                                            { id: "gudang", value: "Gudang" },
+                                            { id: "kasir", value: "Kasir" },
+                                        ],
+                                    },
+                                    {
+                                        margin: 10,
+                                        cols: [
+                                            {
+                                                view: "button",
+                                                value: "Tambah Karyawan",
+                                                css: "webix_primary",
+                                                width: 200,
+                                                click: function () {
+                                                    const form = $$("tambahKaryawanForm");
+                                                    if (!form.validate()) {
+                                                        webix.message({ type: "error", text: "Mohon isi semua kolom dengan benar" });
+                                                        return;
+                                                    }
+                                                    
+                                                    webix.confirm("Apakah Anda yakin ingin menambah karyawan ini?").then(function(result){
+                                                        if (result){
+                                                            const values = form.getValues();
+        
+                                                            try {
+                                                                webix.ajax().headers({ "Content-Type": "application/json" })
+                                                                .post('/karyawan/tambah', JSON.stringify(values))
+                                                                .then(function(response){
+                                                                    webix.message({ type: "success", text: "Karyawan berhasil dibuat!" });
+                                                                    form.clear();
+                                                                })
+                                                                .catch(function(err){
+                                                                    webix.alert("Username sudah dipakai.");
+                                                                });
+                                                            } catch (err) {
+                                                                webix.alert("Terjadi kesalahan koneksi ke server.");
+                                                                console.error("Error:", error);
+                                                            }
+                                                        }
+                                                    })
+                                                },
+                                            },
+                                            {
+                                                view: "button",
+                                                value: "Kembali ke Daftar",
+                                                width: 200,
+                                                click: function () {
+                                                    window.location.href = "/karyawan";
+                                                },
+                                            },
+                                        ],
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            });
+        });
+
+    </script>
+</body>
+</html>
